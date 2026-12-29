@@ -239,8 +239,28 @@ async def geocode(query: str) -> GeoResult:
                 results = await _geocode_candidate(client, candidate)
                 if results:
                     break
-        except httpx.HTTPError as exc:
-            raise HTTPException(502, f"Open-Meteo geocoding is temporarily unavailable: {exc.__class__.__name__}")
+        except httpx.HTTPStatusError as exc:
+    print(
+        f"OPEN_METEO_FORECAST_ERROR: "
+        f"HTTP {exc.response.status_code} | "
+        f"{exc.response.text[:1000]}",
+        flush=True
+    )
+    raise HTTPException(
+        502,
+        "Weather provider temporarily unavailable."
+    )
+
+except httpx.HTTPError as exc:
+    print(
+        f"OPEN_METEO_CONNECTION_ERROR: "
+        f"{type(exc).__name__}: {exc}",
+        flush=True
+    )
+    raise HTTPException(
+        502,
+        "Weather connection temporarily unavailable."
+    )
 
     india = [item for item in results if item.get("country_code") == "IN"]
     if not india:
