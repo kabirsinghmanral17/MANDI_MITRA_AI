@@ -240,27 +240,26 @@ async def geocode(query: str) -> GeoResult:
                 if results:
                     break
         except httpx.HTTPStatusError as exc:
-    print(
-        f"OPEN_METEO_FORECAST_ERROR: "
-        f"HTTP {exc.response.status_code} | "
-        f"{exc.response.text[:1000]}",
-        flush=True
-    )
-    raise HTTPException(
-        502,
-        "Weather provider temporarily unavailable."
-    )
-
-except httpx.HTTPError as exc:
-    print(
-        f"OPEN_METEO_CONNECTION_ERROR: "
-        f"{type(exc).__name__}: {exc}",
-        flush=True
-    )
-    raise HTTPException(
-        502,
-        "Weather connection temporarily unavailable."
-    )
+            print(
+                f"OPEN_METEO_GEOCODING_ERROR: "
+                f"HTTP {exc.response.status_code} | "
+                f"{exc.response.text[:1000]}",
+                flush=True,
+            )
+            raise HTTPException(
+                502,
+                "Location lookup is temporarily unavailable.",
+            )
+        except httpx.HTTPError as exc:
+            print(
+                f"OPEN_METEO_GEOCODING_CONNECTION_ERROR: "
+                f"{type(exc).__name__}: {exc}",
+                flush=True,
+            )
+            raise HTTPException(
+                502,
+                "Location lookup connection temporarily unavailable.",
+            )
 
     india = [item for item in results if item.get("country_code") == "IN"]
     if not india:
@@ -305,8 +304,27 @@ async def get_weather_for_place(place: GeoResult) -> dict[str, Any]:
             response = await client.get(OPEN_METEO_FORECAST, params=params)
             response.raise_for_status()
             data = response.json()
+        except httpx.HTTPStatusError as exc:
+            print(
+                f"OPEN_METEO_FORECAST_ERROR: "
+                f"HTTP {exc.response.status_code} | "
+                f"{exc.response.text[:1000]}",
+                flush=True,
+            )
+            raise HTTPException(
+                502,
+                "Weather provider temporarily unavailable.",
+            )
         except httpx.HTTPError as exc:
-            raise HTTPException(502, f"Open-Meteo forecast is temporarily unavailable: {exc.__class__.__name__}")
+            print(
+                f"OPEN_METEO_CONNECTION_ERROR: "
+                f"{type(exc).__name__}: {exc}",
+                flush=True,
+            )
+            raise HTTPException(
+                502,
+                "Weather connection temporarily unavailable.",
+            )
 
     current = data.get("current") or {}
     daily = data.get("daily") or {}
