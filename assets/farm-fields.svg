@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" fill="none">
+  <defs>
+    <linearGradient id="base" x1="120" y1="50" x2="1450" y2="900" gradientUnits="userSpaceOnUse"><stop stop-color="#a2b87a"/><stop offset=".42" stop-color="#456f3c"/><stop offset="1" stop-color="#173e2b"/></linearGradient>
+    <linearGradient id="field1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9fb86a"/><stop offset="1" stop-color="#527c42"/></linearGradient>
+    <linearGradient id="field2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#537b3e"/><stop offset="1" stop-color="#244b31"/></linearGradient>
+    <linearGradient id="field3" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c0c77a"/><stop offset="1" stop-color="#6e9148"/></linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="22"/></filter>
+    <pattern id="rows" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><path d="M0 0V26" stroke="#d8e5a0" stroke-opacity=".18" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#base)"/>
+  <ellipse cx="1320" cy="160" rx="370" ry="190" fill="#d8df94" fill-opacity=".23" filter="url(#soft)"/>
+  <path d="M-80 100 430-50 650 270 140 500Z" fill="url(#field1)" stroke="#d4df9a" stroke-opacity=".68" stroke-width="8"/>
+  <path d="m430-50 450-30 180 300-410 50Z" fill="url(#field2)" stroke="#c7d58d" stroke-opacity=".7" stroke-width="8"/>
+  <path d="m880-80 520 10 260 260-600 30Z" fill="url(#field3)" stroke="#d4df9a" stroke-opacity=".72" stroke-width="8"/>
+  <path d="m140 500 510-230 260 250-470 300Z" fill="url(#field2)" stroke="#d9e4a2" stroke-opacity=".78" stroke-width="8"/>
+  <path d="m650 270 410-50 200 300-350 0Z" fill="url(#field3)" stroke="#e0e6ad" stroke-opacity=".78" stroke-width="8"/>
+  <path d="m1060 220 600-30-20 430-730-100Z" fill="url(#field1)" stroke="#e0e6ad" stroke-opacity=".75" stroke-width="8"/>
+  <path d="m440 820 470-300 350 0 130 430-850 0Z" fill="url(#field1)" stroke="#cddc91" stroke-opacity=".65" stroke-width="8"/>
+  <path d="m1260 520 380 100-80 340h-450Z" fill="url(#field2)" stroke="#d7e29d" stroke-opacity=".75" stroke-width="8"/>
+  <g opacity=".58" fill="url(#rows)">
+    <path d="M-80 100 430-50 650 270 140 500Z"/>
+    <path d="m430-50 450-30 180 300-410 50Z"/>
+    <path d="m880-80 520 10 260 260-600 30Z"/>
+    <path d="m140 500 510-230 260 250-470 300Z"/>
+    <path d="m650 270 410-50 200 300-350 0Z"/>
+    <path d="m1060 220 600-30-20 430-730-100Z"/>
+    <path d="m440 820 470-300 350 0 130 430-850 0Z"/>
+    <path d="m1260 520 380 100-80 340h-450Z"/>
+  </g>
+  <path d="M-40 615C250 480 470 485 690 590s450 105 950-80" stroke="#e4e9b4" stroke-opacity=".52" stroke-width="12"/>
+  <path d="M-30 640C270 510 470 520 700 620s450 105 950-80" stroke="#213e2a" stroke-opacity=".5" stroke-width="26"/>
+  <g fill="#eff3c6" fill-opacity=".76"><circle cx="1070" cy="365" r="13"/><circle cx="1070" cy="365" r="30" stroke="#eff3c6" stroke-opacity=".32" stroke-width="10" fill="none"/><circle cx="570" cy="520" r="9"/><circle cx="570" cy="520" r="24" stroke="#eff3c6" stroke-opacity=".25" stroke-width="9" fill="none"/></g>
+  <rect width="1600" height="900" fill="#0b2417" fill-opacity=".13"/>
+</svg>

@@ -1,0 +1,187 @@
+{
+  "Wheat": {
+    "season": "Rabi · usually sown after the monsoon and harvested in spring; local sowing windows vary by state.",
+    "soil": "Well-drained loam to clay loam. Avoid prolonged waterlogging. A soil test is the best basis for nutrient planning.",
+    "stages": [
+      "Land preparation and sowing",
+      "Crown-root initiation",
+      "Tillering",
+      "Stem elongation / jointing",
+      "Booting and heading",
+      "Flowering and grain filling",
+      "Maturity and harvest"
+    ],
+    "water": "Critical moisture periods commonly include crown-root initiation, late tillering, flowering and grain filling. Irrigation timing depends on soil moisture and local rainfall; avoid standing water.",
+    "nutrition": "Use a soil-test-based nutrient plan. Split nitrogen as advised locally rather than applying the full amount at once. Check sulphur and zinc only where soil tests or local recommendations indicate need.",
+    "watch": "Rusts, powdery mildew, aphids and termites can occur. Inspect lower and upper leaves, stems and field edges; note whether symptoms are patchy or spreading.",
+    "harvest": "Harvest when grains are hard and straw is dry, following local moisture and weather advice. Dry grain safely before storage."
+  },
+  "Rice": {
+    "season": "Kharif, rabi or summer depending on region, irrigation and variety. Choose a locally recommended variety and planting window.",
+    "soil": "Clay loam to loam soils with suitable water retention; drainage and field levelling matter.",
+    "stages": [
+      "Nursery / seed preparation",
+      "Transplanting or direct seeding",
+      "Active tillering",
+      "Panicle initiation",
+      "Booting and flowering",
+      "Grain filling",
+      "Maturity and harvest"
+    ],
+    "water": "Water needs are highest around establishment and reproductive growth. Follow local alternate wetting and drying or irrigation guidance where suitable; ensure drainage before harvest.",
+    "nutrition": "Base fertiliser on soil test and local rice recommendations. Split nitrogen around crop stages; avoid applying before heavy rain or into uncontrolled runoff.",
+    "watch": "Look for stem borer dead hearts/white heads, leaf folder damage, blast lesions and bacterial leaf blight. Check multiple spots in the field before deciding on action.",
+    "harvest": "Harvest at locally recommended grain maturity. Dry promptly and store at safe moisture to reduce mould and quality loss."
+  },
+  "Mustard": {
+    "season": "Rabi oilseed. Sowing date and variety strongly affect branching, flowering and yield; use regional recommendations.",
+    "soil": "Well-drained loam or sandy loam. Waterlogging can damage roots.",
+    "stages": [
+      "Sowing and emergence",
+      "Rosette / vegetative growth",
+      "Branching",
+      "Flowering",
+      "Siliqua formation",
+      "Seed filling",
+      "Harvest"
+    ],
+    "water": "Avoid moisture stress during flowering and siliqua development. Do not over-irrigate heavy soils.",
+    "nutrition": "Use soil-test-based N, phosphorus, sulphur and other nutrients. Sulphur is important for oilseed crops, but rate must follow local soil and extension advice.",
+    "watch": "Aphids, painted bug, mustard sawfly and Alternaria blight. Monitor flowers and underside of leaves; encourage field sanitation and beneficial insects.",
+    "harvest": "Harvest when siliquae turn yellow and seeds reach maturity; avoid delay that increases shattering."
+  },
+  "Onion": {
+    "season": "Kharif, late-kharif and rabi seasons are used in different regions. Select varieties and nursery timing for the local season.",
+    "soil": "Loose, fertile, well-drained loam. Compacted soil and waterlogging can cause bulb problems.",
+    "stages": [
+      "Nursery raising",
+      "Transplanting",
+      "Leaf establishment",
+      "Bulb initiation",
+      "Bulb enlargement",
+      "Neck fall and maturity",
+      "Curing and storage"
+    ],
+    "water": "Keep moisture even during bulb growth, then reduce irrigation as maturity approaches. Avoid waterlogging and wet foliage for long periods.",
+    "nutrition": "Apply well-decomposed organic matter and soil-test-guided nutrients. Excess nitrogen late in the season can delay maturity and reduce storage quality.",
+    "watch": "Thrips, purple blotch, downy mildew and basal rot. Check leaf tips, lesions and bulb/neck condition; remove badly affected residues responsibly.",
+    "harvest": "Harvest after neck fall and mature outer scales. Cure bulbs in shade with ventilation; store only sound, dry bulbs."
+  },
+  "Tomato": {
+    "season": "Season varies by region and protected/open-field system. Choose heat- or disease-tolerant local varieties.",
+    "soil": "Well-drained fertile loam rich in organic matter. Avoid repeated tomato-family crops in the same plot where possible.",
+    "stages": [
+      "Nursery and seedling",
+      "Transplant establishment",
+      "Vegetative growth",
+      "Flowering",
+      "Fruit setting",
+      "Fruit development and ripening",
+      "Harvest"
+    ],
+    "water": "Maintain even root-zone moisture, especially during flowering and fruit development. Irregular watering can contribute to fruit cracking and blossom-end rot.",
+    "nutrition": "Use soil-test-guided nutrition. Balanced calcium and potassium availability and consistent watering support fruit quality; do not assume symptoms always mean a nutrient deficiency.",
+    "watch": "Fruit borer, whitefly, leaf curl virus, early/late blight and bacterial wilt. Inspect new growth, leaf undersides and fruit; remove diseased plants safely and seek local diagnosis.",
+    "harvest": "Pick at the maturity stage required for local sale and transport. Handle gently and keep produce shaded."
+  },
+  "Potato": {
+    "season": "Usually a cool-season crop in many plains; planting dates vary by region and altitude.",
+    "soil": "Loose, well-drained sandy loam to loam. Avoid waterlogging and soil compaction.",
+    "stages": [
+      "Seed tuber selection and planting",
+      "Emergence",
+      "Vegetative growth",
+      "Tuber initiation",
+      "Tuber bulking",
+      "Vine maturity",
+      "Harvest and curing"
+    ],
+    "water": "Maintain moisture during tuber initiation and bulking. Avoid large wet-dry swings and stop irrigation ahead of harvest as locally advised.",
+    "nutrition": "Use soil-test-based fertiliser planning. Excess nitrogen can prolong vine growth and delay tuber maturity.",
+    "watch": "Late blight, early blight, aphids, cutworms and bacterial wilt. Monitor lower leaves and field patches; isolate suspected disease and seek local confirmation.",
+    "harvest": "Harvest after skin set and vine maturity. Cure tubers in a cool, ventilated, shaded place and avoid bruising."
+  },
+  "Cotton": {
+    "season": "Kharif crop; sowing window, hybrid and spacing must follow local state recommendations.",
+    "soil": "Deep, well-drained soil. Avoid prolonged waterlogging; conserve moisture where rainfall is uncertain.",
+    "stages": [
+      "Sowing and emergence",
+      "Seedling establishment",
+      "Squaring",
+      "Flowering",
+      "Boll formation",
+      "Boll opening",
+      "Picking"
+    ],
+    "water": "Critical periods include flowering and boll development. Irrigation scheduling depends on soil type and rainfall; avoid excessive vegetative growth.",
+    "nutrition": "Follow soil-test recommendations. Balanced nitrogen and potassium support boll development; avoid late excessive nitrogen.",
+    "watch": "Pink bollworm, whitefly, jassids, aphids and bacterial blight. Use regular scouting and locally approved integrated pest management advice.",
+    "harvest": "Pick fully opened, dry bolls in clean rounds. Keep kapas free from soil, leaves and moisture."
+  },
+  "Maize": {
+    "season": "Kharif, rabi or spring depending on region and irrigation. Use a locally recommended hybrid/variety.",
+    "soil": "Well-drained fertile loam. Good drainage is important during early growth.",
+    "stages": [
+      "Sowing and emergence",
+      "Knee-high stage",
+      "Rapid vegetative growth",
+      "Tasseling and silking",
+      "Grain filling",
+      "Physiological maturity",
+      "Harvest"
+    ],
+    "water": "Avoid stress around tasseling and silking, when poor pollination can reduce grain set. Manage drainage after heavy rain.",
+    "nutrition": "Base nutrients on soil testing and local recommendations. Split nitrogen around active growth; placement and timing matter.",
+    "watch": "Fall armyworm, stem borers, leaf blights and stalk rots. Check whorls and stems regularly; distinguish fresh damage from old damage.",
+    "harvest": "Harvest at physiological maturity and dry cobs/grain to safe storage moisture."
+  },
+  "Sugarcane": {
+    "season": "Planting seasons vary by state and region. Use healthy, disease-free setts and locally recommended varieties.",
+    "soil": "Deep, fertile, well-drained loam with good water-holding capacity.",
+    "stages": [
+      "Land preparation and planting",
+      "Germination",
+      "Tillering",
+      "Grand growth",
+      "Maturity",
+      "Harvest"
+    ],
+    "water": "Water demand is substantial during active growth, but irrigation must reflect rainfall, soil and local water availability. Ensure drainage.",
+    "nutrition": "Use soil-test-based nutrient recommendations and split applications as advised by the local extension service.",
+    "watch": "Early shoot borer, top borer, pyrilla, red rot and smut. Use clean planting material and inspect crop regularly.",
+    "harvest": "Harvest at locally recommended maturity and coordinate transport quickly to the mill where applicable."
+  },
+  "Chickpea": {
+    "season": "Rabi pulse. Timely sowing and locally adapted varieties help avoid terminal heat and disease pressure.",
+    "soil": "Well-drained loam to black soils; avoid waterlogging.",
+    "stages": [
+      "Sowing and emergence",
+      "Branching",
+      "Flowering",
+      "Pod setting",
+      "Seed filling",
+      "Maturity and harvest"
+    ],
+    "water": "Often grown with limited irrigation. Avoid excess water; moisture at flowering and pod filling may be important where irrigation is available.",
+    "nutrition": "Use soil-test recommendations. Rhizobium inoculation and phosphorus management may be recommended locally; confirm suitable inoculant and method with extension staff.",
+    "watch": "Pod borer, wilt, root rot and Ascochyta blight. Scout flowers and pods and remove volunteer hosts where appropriate.",
+    "harvest": "Harvest when plants dry and pods mature. Dry thoroughly before threshing and storage."
+  },
+  "Groundnut": {
+    "season": "Kharif, rabi or summer depending on rainfall and irrigation. Select a variety suited to the local season.",
+    "soil": "Loose, friable, well-drained sandy loam supports pegging and pod development.",
+    "stages": [
+      "Sowing and emergence",
+      "Vegetative growth",
+      "Flowering",
+      "Pegging",
+      "Pod formation and filling",
+      "Maturity",
+      "Harvest and drying"
+    ],
+    "water": "Moisture is important during flowering, pegging and pod filling. Avoid waterlogging and severe late-season stress.",
+    "nutrition": "Soil-test-guided calcium and sulphur are important considerations for groundnut, especially in the pegging zone; follow local recommendations.",
+    "watch": "Leaf spots, rust, collar rot and leaf miner. Monitor lower leaves and plant bases; rotate crops and use healthy seed.",
+    "harvest": "Harvest at suitable pod maturity. Dry pods carefully and store at safe moisture to prevent aflatoxin risk."
+  }
+}
