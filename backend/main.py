@@ -27,13 +27,16 @@ from agentic.memory import load_memory, save_memory
 
 load_dotenv(Path(__file__).resolve().with_name(".env"), override=False)
 
-APP_VERSION = "2.4.1-agentic-strict-osm-markets"
+APP_VERSION = "2.5.0-resilient-weather-location"
 OPEN_METEO_GEOCODING = "https://geocoding-api.open-meteo.com/v1/search"
 OPEN_METEO_FORECAST = "https://api.open-meteo.com/v1/forecast"
 DATA_GOV_RESOURCE = "9ef84268-d588-465a-a308-a864a43d0070"
 PHOTON_API = "https://photon.komoot.io"
 _PHOTON_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 _PHOTON_CACHE_TTL = 900
+_WEATHER_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_WEATHER_CACHE_TTL = 1800
+_WEATHER_LOCKS: dict[str, asyncio.Lock] = {}
 
 app = FastAPI(title="Mandi Mitra AI API", version=APP_VERSION)
 
@@ -96,22 +99,88 @@ async def _photon_get(path: str, params: dict[str, Any], cache_key: str) -> dict
     if cached and now - cached[0] < _PHOTON_CACHE_TTL:
         return cached[1]
     headers = {
-        "User-Agent": "MandiMitraAI/2.3 location-search (OpenStreetMap Photon client)"
+        "User-Agent": "MANDI-MITRA-AI/2.5 (https://github.com/kabirsinghmanral17/MANDI_MITRA_AI)",
+        "Accept": "application/json",
     }
-    async with httpx.AsyncClient(timeout=10, follow_redirects=True, headers=headers) as client:
-        try:
-            response = await client.get(f"{PHOTON_API}{path}", params=params)
-            response.raise_for_status()
-            payload = response.json()
-        except (httpx.HTTPError, ValueError) as exc:
-            raise HTTPException(502, f"Open location search is temporarily unavailable: {exc.__class__.__name__}")
+    async with httpx.AsyncClient(timeout=12, follow_redirects=True, headers=headers) as client:
+        response = await client.get(f"{PHOTON_API}{path}", params=params)
+        response.raise_for_status()
+        payload = response.json()
     _PHOTON_CACHE[cache_key] = (now, payload)
-    # Keep this small in-memory cache bounded for long-running deployments.
     if len(_PHOTON_CACHE) > 500:
         oldest = sorted(_PHOTON_CACHE.items(), key=lambda item: item[1][0])[:100]
         for key, _ in oldest:
             _PHOTON_CACHE.pop(key, None)
     return payload
+
+
+async def _open_meteo_geocode_fallback(query: str, limit: int = 6) -> list[dict[str, Any]]:
+    """Fallback for Photon search when the Render instance cannot reach Photon."""
+    async with httpx.AsyncClient(timeout=12, follow_redirects=True) as client:
+        response = await client.get(
+            OPEN_METEO_GEOCODING,
+            params={"name": query, "count": min(max(limit, 1), 10), "language": "en", "format": "json", "countryCode": "IN"},
+        )
+        response.raise_for_status()
+        payload = response.json()
+    results = []
+    for item in payload.get("results") or []:
+        if str(item.get("country_code") or "").upper() != "IN":
+            continue
+        parts = [item.get("name"), item.get("admin2"), item.get("admin1"), item.get("country")]
+        label_parts = []
+        for part in parts:
+            value = str(part or "").strip()
+            if value and value.casefold() not in {x.casefold() for x in label_parts}:
+                label_parts.append(value)
+        results.append({
+            "label": ", ".join(label_parts),
+            "name": item.get("name") or "",
+            "district": item.get("admin2"),
+            "city": item.get("name"),
+            "state": item.get("admin1"),
+            "country": item.get("country") or "India",
+            "latitude": item.get("latitude"),
+            "longitude": item.get("longitude"),
+            "source": "Open-Meteo Geocoding API (fallback)",
+        })
+    return results
+
+
+async def _bigdatacloud_reverse_fallback(lat: float, lon: float) -> dict[str, Any]:
+    """Keyless reverse-geocoding fallback used only when Photon is unreachable."""
+    async with httpx.AsyncClient(timeout=12, follow_redirects=True, headers={"User-Agent": "MANDI-MITRA-AI/2.5"}) as client:
+        response = await client.get(
+            "https://api.bigdatacloud.net/data/reverse-geocode-client",
+            params={"latitude": lat, "longitude": lon, "localityLanguage": "en"},
+        )
+        response.raise_for_status()
+        payload = response.json()
+    parts = [
+        payload.get("locality") or payload.get("city"),
+        payload.get("city"),
+        payload.get("principalSubdivision"),
+        payload.get("countryName"),
+    ]
+    clean = []
+    for part in parts:
+        value = str(part or "").strip()
+        if value and value.casefold() not in {x.casefold() for x in clean}:
+            clean.append(value)
+    if not clean:
+        raise ValueError("Reverse geocoder returned no readable locality.")
+    label = ", ".join(clean)
+    return {
+        "label": label,
+        "name": payload.get("locality") or payload.get("city") or label,
+        "district": payload.get("locality") or payload.get("city"),
+        "city": payload.get("city"),
+        "state": payload.get("principalSubdivision"),
+        "country": payload.get("countryName") or "India",
+        "latitude": lat,
+        "longitude": lon,
+        "source": "BigDataCloud reverse geocoding (fallback)",
+    }
 
 
 @app.get("/api/location/search")
@@ -121,40 +190,46 @@ async def location_search(
     lon: Optional[float] = Query(default=None, ge=-180, le=180),
     limit: int = Query(default=6, ge=1, le=8),
 ):
-    """India-only Photon autocomplete. Results must be explicitly selected by the user."""
+    """India-only location autocomplete with Open-Meteo fallback if Photon is unreachable."""
     query = " ".join(q.strip().split())
     params: dict[str, Any] = {"q": query, "countrycode": "IN", "limit": limit, "lang": "en"}
     if lat is not None and lon is not None:
         params.update({"lat": lat, "lon": lon, "zoom": 10, "location_bias_scale": 0.25})
     key = "search:" + query.casefold() + f":{lat or ''}:{lon or ''}:{limit}"
-    payload = await _photon_get("/api", params, key)
-    results: list[dict[str, Any]] = []
-    for feature in payload.get("features") or []:
-        props = feature.get("properties") or {}
-        coords = (feature.get("geometry") or {}).get("coordinates") or []
-        if len(coords) != 2 or str(props.get("countrycode") or "").upper() != "IN":
-            continue
+    try:
+        payload = await _photon_get("/api", params, key)
+        features = payload.get("features") or []
+        results: list[dict[str, Any]] = []
+        for feature in features:
+            props = feature.get("properties") or {}
+            coords = (feature.get("geometry") or {}).get("coordinates") or []
+            if len(coords) != 2 or str(props.get("countrycode") or "").upper() != "IN":
+                continue
+            try:
+                result_lat, result_lon = float(coords[1]), float(coords[0])
+            except (TypeError, ValueError):
+                continue
+            label = _photon_label(props)
+            if not label:
+                continue
+            results.append({
+                "label": label, "name": props.get("name") or label,
+                "district": props.get("district") or props.get("county"),
+                "city": props.get("city"), "state": props.get("state"),
+                "postcode": props.get("postcode"), "country": props.get("country") or "India",
+                "latitude": result_lat, "longitude": result_lon,
+                "osm_type": props.get("osm_type"), "osm_id": props.get("osm_id"),
+                "source": "Photon / OpenStreetMap",
+            })
+        return {"results": results, "source": "Photon / OpenStreetMap", "attribution": "© OpenStreetMap contributors"}
+    except (httpx.HTTPError, ValueError) as photon_error:
+        print(f"PHOTON_SEARCH_FALLBACK: {type(photon_error).__name__}", flush=True)
         try:
-            result_lat, result_lon = float(coords[1]), float(coords[0])
-        except (TypeError, ValueError):
-            continue
-        label = _photon_label(props)
-        if not label:
-            continue
-        results.append({
-            "label": label,
-            "name": props.get("name") or label,
-            "district": props.get("district") or props.get("county"),
-            "city": props.get("city"),
-            "state": props.get("state"),
-            "postcode": props.get("postcode"),
-            "country": props.get("country") or "India",
-            "latitude": result_lat,
-            "longitude": result_lon,
-            "osm_type": props.get("osm_type"),
-            "osm_id": props.get("osm_id"),
-        })
-    return {"results": results, "source": "Photon / OpenStreetMap", "attribution": "© OpenStreetMap contributors"}
+            fallback_results = await _open_meteo_geocode_fallback(query, limit)
+            return {"results": fallback_results, "source": "Open-Meteo Geocoding API (fallback)", "attribution": "Location results provided by Open-Meteo"}
+        except (httpx.HTTPError, ValueError) as fallback_error:
+            print(f"LOCATION_SEARCH_FALLBACK_ERROR: {type(fallback_error).__name__}", flush=True)
+            raise HTTPException(502, "Location search is temporarily unavailable. Please try again shortly.")
 
 
 @app.get("/api/location/reverse")
@@ -164,25 +239,35 @@ async def location_reverse(
 ):
     """Reverse-geocode a browser-approved GPS location into a readable Indian place."""
     key = f"reverse:{lat:.5f}:{lon:.5f}"
-    payload = await _photon_get("/reverse", {"lat": lat, "lon": lon, "lang": "en"}, key)
-    for feature in payload.get("features") or []:
-        props = feature.get("properties") or {}
-        if str(props.get("countrycode") or "").upper() != "IN":
-            continue
-        label = _photon_label(props)
-        if label:
-            return {
-                "result": {
-                    "label": label, "name": props.get("name") or label,
-                    "district": props.get("district") or props.get("county"),
-                    "city": props.get("city"), "state": props.get("state"),
-                    "postcode": props.get("postcode"), "country": props.get("country") or "India",
-                    "latitude": lat, "longitude": lon, "source": "GPS",
-                },
-                "source": "Photon / OpenStreetMap",
-                "attribution": "© OpenStreetMap contributors",
-            }
+    try:
+        payload = await _photon_get("/reverse", {"lat": lat, "lon": lon, "lang": "en"}, key)
+        for feature in payload.get("features") or []:
+            props = feature.get("properties") or {}
+            if str(props.get("countrycode") or "").upper() != "IN":
+                continue
+            label = _photon_label(props)
+            if label:
+                return {
+                    "result": {
+                        "label": label, "name": props.get("name") or label,
+                        "district": props.get("district") or props.get("county"),
+                        "city": props.get("city"), "state": props.get("state"),
+                        "postcode": props.get("postcode"), "country": props.get("country") or "India",
+                        "latitude": lat, "longitude": lon, "source": "GPS",
+                    },
+                    "source": "Photon / OpenStreetMap",
+                    "attribution": "© OpenStreetMap contributors",
+                }
+    except (httpx.HTTPError, ValueError) as photon_error:
+        print(f"PHOTON_REVERSE_FALLBACK: {type(photon_error).__name__}", flush=True)
+        try:
+            result = await _bigdatacloud_reverse_fallback(lat, lon)
+            return {"result": result, "source": "BigDataCloud reverse geocoding (fallback)"}
+        except (httpx.HTTPError, ValueError) as fallback_error:
+            print(f"LOCATION_REVERSE_FALLBACK_ERROR: {type(fallback_error).__name__}", flush=True)
+            raise HTTPException(502, "Current location lookup is temporarily unavailable. Please search for your village or town.")
     raise HTTPException(404, "Could not identify this location. Try selecting your village or nearest town manually.")
+
 
 
 def env_value(name: str, default: str = "") -> str:
@@ -290,73 +375,195 @@ WMO = {
 }
 
 
-async def get_weather_for_place(place: GeoResult) -> dict[str, Any]:
-    params = {
-        "latitude": place.latitude,
-        "longitude": place.longitude,
-        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
-        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum",
-        "forecast_days": 7,
-        "timezone": "auto",
+def _metno_description(symbol: str) -> str:
+    key = (symbol or "").split("_")[0].casefold()
+    labels = {
+        "clearsky": "Clear sky", "fair": "Mainly clear", "partlycloudy": "Partly cloudy",
+        "cloudy": "Cloudy", "rain": "Rain", "heavyrain": "Heavy rain",
+        "lightrain": "Light rain", "sleet": "Sleet", "snow": "Snow",
+        "heavysnow": "Heavy snow", "fog": "Fog", "thunderstorm": "Thunderstorm",
     }
-    async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
-        try:
-            response = await client.get(OPEN_METEO_FORECAST, params=params)
-            response.raise_for_status()
-            data = response.json()
-        except httpx.HTTPStatusError as exc:
-            print(
-                f"OPEN_METEO_FORECAST_ERROR: "
-                f"HTTP {exc.response.status_code} | "
-                f"{exc.response.text[:1000]}",
-                flush=True,
-            )
-            raise HTTPException(
-                502,
-                "Weather provider temporarily unavailable.",
-            )
-        except httpx.HTTPError as exc:
-            print(
-                f"OPEN_METEO_CONNECTION_ERROR: "
-                f"{type(exc).__name__}: {exc}",
-                flush=True,
-            )
-            raise HTTPException(
-                502,
-                "Weather connection temporarily unavailable.",
-            )
+    return labels.get(key, "Variable conditions")
 
-    current = data.get("current") or {}
-    daily = data.get("daily") or {}
+
+async def _fetch_metno_weather(place: GeoResult) -> dict[str, Any]:
+    """Secondary forecast provider used when Open-Meteo is rate-limited/unreachable."""
+    headers = {
+        "User-Agent": "MANDI-MITRA-AI/2.5 (https://github.com/kabirsinghmanral17/MANDI_MITRA_AI)",
+        "Accept": "application/json",
+    }
+    url = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
+    async with httpx.AsyncClient(timeout=18, follow_redirects=True, headers=headers) as client:
+        response = await client.get(url, params={"lat": place.latitude, "lon": place.longitude})
+        response.raise_for_status()
+        payload = response.json()
+
+    series = payload.get("properties", {}).get("timeseries") or []
+    if not series:
+        raise ValueError("Secondary weather provider returned no forecast points.")
+
+    now = datetime.now(timezone.utc)
+    parsed = []
+    for point in series:
+        try:
+            stamp = datetime.fromisoformat(point["time"].replace("Z", "+00:00"))
+            instant = point["data"]["instant"]["details"]
+        except (KeyError, TypeError, ValueError):
+            continue
+        parsed.append((stamp, point, instant))
+    if not parsed:
+        raise ValueError("Secondary weather provider returned no usable forecast points.")
+
+    current_item = min(parsed, key=lambda item: abs((item[0] - now).total_seconds()))
+    current_stamp, current_point, current_details = current_item
+    current_symbol = (
+        current_point.get("data", {}).get("next_1_hours", {}).get("summary", {}).get("symbol_code")
+        or current_point.get("data", {}).get("next_6_hours", {}).get("summary", {}).get("symbol_code")
+        or ""
+    )
+
+    from collections import defaultdict
+    daily: dict[str, dict[str, Any]] = defaultdict(lambda: {"temps": [], "rain": [], "symbols": []})
+    for stamp, point, instant in parsed:
+        day_key = stamp.date().isoformat()
+        bucket = daily[day_key]
+        temp = instant.get("air_temperature")
+        if isinstance(temp, (int, float)):
+            bucket["temps"].append(float(temp))
+        next_data = point.get("data", {}).get("next_1_hours") or point.get("data", {}).get("next_6_hours") or {}
+        details = next_data.get("details") or {}
+        rain = details.get("precipitation_amount")
+        if isinstance(rain, (int, float)):
+            bucket["rain"].append(float(rain))
+        symbol = (next_data.get("summary") or {}).get("symbol_code")
+        if symbol:
+            bucket["symbols"].append(symbol)
+
     days = []
-    for index, day in enumerate(daily.get("time") or []):
-        def value(key: str):
-            arr = daily.get(key) or []
-            return arr[index] if index < len(arr) else None
-        code = value("weather_code")
+    for day_key in sorted(daily)[:7]:
+        bucket = daily[day_key]
+        temps = bucket["temps"]
+        if not temps:
+            continue
+        symbol = bucket["symbols"][0] if bucket["symbols"] else ""
         days.append({
-            "day": day,
-            "description": WMO.get(code, "Variable conditions"),
-            "max": value("temperature_2m_max"),
-            "min": value("temperature_2m_min"),
-            "rain_probability": value("precipitation_probability_max"),
-            "precipitation_sum": value("precipitation_sum"),
+            "day": day_key,
+            "description": _metno_description(symbol),
+            "max": round(max(temps), 1),
+            "min": round(min(temps), 1),
+            "rain_probability": None,
+            "precipitation_sum": round(sum(bucket["rain"]), 1) if bucket["rain"] else None,
         })
 
     return {
         "location": place.model_dump(),
         "current": {
-            "temperature": current.get("temperature_2m"),
-            "apparent_temperature": current.get("apparent_temperature"),
-            "humidity": current.get("relative_humidity_2m"),
-            "wind_speed": current.get("wind_speed_10m"),
-            "precipitation": current.get("precipitation"),
-            "description": WMO.get(current.get("weather_code"), "Variable conditions"),
+            "temperature": current_details.get("air_temperature"),
+            "apparent_temperature": current_details.get("air_temperature"),
+            "humidity": current_details.get("relative_humidity"),
+            "wind_speed": current_details.get("wind_speed"),
+            "precipitation": (
+                current_point.get("data", {}).get("next_1_hours", {}).get("details", {}).get("precipitation_amount")
+            ),
+            "description": _metno_description(current_symbol),
         },
         "daily": days,
-        "source": "Open-Meteo",
-        "timezone": data.get("timezone"),
+        "source": "MET Norway (secondary forecast provider)",
+        "timezone": "UTC",
+        "cached": False,
     }
+
+
+async def get_weather_for_place(place: GeoResult) -> dict[str, Any]:
+    cache_key = f"{place.latitude:.3f}:{place.longitude:.3f}"
+    now = time.monotonic()
+    cached = _WEATHER_CACHE.get(cache_key)
+    if cached and now - cached[0] < _WEATHER_CACHE_TTL:
+        result = dict(cached[1])
+        result["cached"] = True
+        return result
+
+    lock = _WEATHER_LOCKS.setdefault(cache_key, asyncio.Lock())
+    async with lock:
+        now = time.monotonic()
+        cached = _WEATHER_CACHE.get(cache_key)
+        if cached and now - cached[0] < _WEATHER_CACHE_TTL:
+            result = dict(cached[1])
+            result["cached"] = True
+            return result
+
+        params = {
+            "latitude": place.latitude,
+            "longitude": place.longitude,
+            "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum",
+            "forecast_days": 7,
+            "timezone": "auto",
+        }
+        data = None
+        primary_error = None
+        try:
+            async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
+                response = await client.get(OPEN_METEO_FORECAST, params=params)
+                response.raise_for_status()
+                data = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            primary_error = exc
+            status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else "connection"
+            print(f"OPEN_METEO_FORECAST_ERROR: {status} | {type(exc).__name__}", flush=True)
+
+        if data is not None:
+            current = data.get("current") or {}
+            daily = data.get("daily") or {}
+            days = []
+            for index, day in enumerate(daily.get("time") or []):
+                def value(key: str):
+                    arr = daily.get(key) or []
+                    return arr[index] if index < len(arr) else None
+                code = value("weather_code")
+                days.append({
+                    "day": day,
+                    "description": WMO.get(code, "Variable conditions"),
+                    "max": value("temperature_2m_max"),
+                    "min": value("temperature_2m_min"),
+                    "rain_probability": value("precipitation_probability_max"),
+                    "precipitation_sum": value("precipitation_sum"),
+                })
+            result = {
+                "location": place.model_dump(),
+                "current": {
+                    "temperature": current.get("temperature_2m"),
+                    "apparent_temperature": current.get("apparent_temperature"),
+                    "humidity": current.get("relative_humidity_2m"),
+                    "wind_speed": current.get("wind_speed_10m"),
+                    "precipitation": current.get("precipitation"),
+                    "description": WMO.get(current.get("weather_code"), "Variable conditions"),
+                },
+                "daily": days,
+                "source": "Open-Meteo",
+                "timezone": data.get("timezone"),
+                "cached": False,
+            }
+        else:
+            try:
+                result = await _fetch_metno_weather(place)
+            except (httpx.HTTPError, ValueError, KeyError, TypeError) as fallback_error:
+                print(
+                    f"SECONDARY_WEATHER_PROVIDER_ERROR: {type(fallback_error).__name__}",
+                    flush=True,
+                )
+                raise HTTPException(
+                    502,
+                    "Weather providers are temporarily unavailable. Please try again later.",
+                ) from primary_error
+
+        _WEATHER_CACHE[cache_key] = (time.monotonic(), result)
+        if len(_WEATHER_CACHE) > 300:
+            oldest = sorted(_WEATHER_CACHE.items(), key=lambda item: item[1][0])[:50]
+            for key, _ in oldest:
+                _WEATHER_CACHE.pop(key, None)
+        return result
+
 
 
 @app.get("/api/geocode")
